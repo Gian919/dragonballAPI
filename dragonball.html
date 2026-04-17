@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Dragon Ball API</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+      }
+      th,
+      td {
+        border: 1px solid #ccc;
+        padding: 10px;
+        text-align: left;
+      }
+      th {
+        background-color: #f4f4f4;
+      }
+      .btn-img {
+        background-color: #e74c3c;
+        color: white;
+        border: none;
+        padding: 5px;
+        cursor: pointer;
+      }
+      .btn-det {
+        background-color: #3498db;
+        color: white;
+        border: none;
+        padding: 5px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Personajes Dragon ball</h2>
+
+    <div>
+      <label>Selecciona una Raza:</label>
+      <select id="select-raza">
+        <option value="">Razas</option>
+        <option value="Human">Humano</option>
+        <option value="Saiyan">Sayan</option>
+        <option value="Namekian">Namekiano</option>
+        <option value="Majin">Majin</option>
+        <option value="Frieza Race">Raza de Freezer</option>
+        <option value="Android">Androide</option>
+      </select>
+      <button id="btn-buscar">BUSCAR</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Nombre</th>
+          <th>Ki</th>
+          <th>Género</th>
+          <th>Imagen</th>
+          <th>Detalle</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-cuerpo"></tbody>
+    </table>
+
+    <script>
+      const URL = "https://dragonball-api.com/api/characters";
+
+      async function buscarPersonajes(raza) {
+        try {
+          
+          const urlFinal = raza ? `${URL}?race=${raza}` : URL;
+
+          const respuesta = await fetch(urlFinal);
+          const datos = await respuesta.json();
+
+         
+          return Array.isArray(datos) ? datos : datos.items;
+        } catch (error) {
+          console.error("Error al obtener datos:", error);
+          return [];
+        }
+      }
+
+      // Control de la Interfaz (DOM)
+      const btnBuscar = document.getElementById("btn-buscar");
+      const selectRaza = document.getElementById("select-raza");
+      const tablaCuerpo = document.getElementById("tabla-cuerpo");
+
+      btnBuscar.addEventListener("click", async () => {
+        const razaSeleccionada = selectRaza.value;
+
+      
+        tablaCuerpo.innerHTML =
+          '<tr><td colspan="6">Cargando guerreros...</td></tr>';
+
+        
+        const personajes = await buscarPersonajes(razaSeleccionada);
+
+        
+        tablaCuerpo.innerHTML = "";
+
+        if (personajes.length === 0) {
+          tablaCuerpo.innerHTML =
+            '<tr><td colspan="6">No se encontraron personajes.</td></tr>';
+          return;
+        }
+
+        personajes.forEach((p) => {
+          const fila = document.createElement("tr");
+          fila.innerHTML = `
+            <td>${p.id}</td>
+            <td><strong>${p.name}</strong></td>
+            <td>${p.ki}</td>
+            <td>${p.gender}</td>
+            <td><button class="btn-img" onclick="window.open('${p.image}', '_blank')">Ver Base</button></td>
+            <td><button class="btn-det" data-id="${p.id}">Ver Fases</button></td>
+        `;
+          tablaCuerpo.appendChild(fila);
+        });
+      });
+    </script>
+  </body>
+</html>
