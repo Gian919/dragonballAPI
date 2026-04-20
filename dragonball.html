@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <title>Dragon Ball API</title>
+    <title>Dragon Ball API </title>
     <style>
       body {
         font-family: sans-serif;
@@ -22,6 +22,7 @@
       th {
         background-color: #f4f4f4;
       }
+
       .btn-img {
         background-color: #e74c3c;
         color: white;
@@ -36,15 +37,30 @@
         padding: 5px;
         cursor: pointer;
       }
+
+      .interfaz-detalles {
+        margin-top: 30px;
+        border: 2px solid #333;
+        padding: 15px;
+        display: none;
+      }
+      .flex-detalle {
+        display: flex;
+        gap: 20px;
+        margin-top: 15px;
+      }
+      img#img-fase {
+        max-width: 250px;
+      }
     </style>
   </head>
   <body>
-    <h2>Personajes Dragon ball</h2>
+    <h2>Repositorio de Personajes</h2>
 
     <div>
       <label>Selecciona una Raza:</label>
       <select id="select-raza">
-        <option value="">Razas</option>
+        <option value="">Todas</option>
         <option value="Human">Humano</option>
         <option value="Saiyan">Sayan</option>
         <option value="Namekian">Namekiano</option>
@@ -69,62 +85,106 @@
       <tbody id="tabla-cuerpo"></tbody>
     </table>
 
+    <div id="interfaz-detalles" class="interfaz-detalles">
+      <h3 id="titulo-guerrero">Detalles</h3>
+      <div>
+        <select id="select-fases"></select>
+        <button
+          id="btn-buscar-fase"
+          style="
+            background-color: #2773ae;
+            color: white;
+            border: none;
+            padding: 5px 15px;
+            cursor: pointer;
+          "
+        >
+          Buscar Fase
+        </button>
+      </div>
+
+      <div class="flex-detalle">
+        <img id="img-fase" src="" alt="Fase" />
+        <div id="desc-fase" style="flex: 1"></div>
+      </div>
+    </div>
+
     <script>
       const URL = "https://dragonball-api.com/api/characters";
+      let personajeInfo = null;
 
-      async function buscarPersonajes(raza) {
-        try {
-          
-          const urlFinal = raza ? `${URL}?race=${raza}` : URL;
+      // BUSCAR PERSONAJES POR RAZA
+      document.getElementById("btn-buscar").onclick = async () => {
+        const raza = document.getElementById("select-raza").value;
+        const url = raza ? `${URL}?race=${raza}` : URL;
 
-          const respuesta = await fetch(urlFinal);
-          const datos = await respuesta.json();
+        const res = await fetch(url);
+        const datos = await res.json();
+        const personajes = Array.isArray(datos) ? datos : datos.items;
 
-         
-          return Array.isArray(datos) ? datos : datos.items;
-        } catch (error) {
-          console.error("Error al obtener datos:", error);
-          return [];
-        }
-      }
-
-      // Control de la Interfaz (DOM)
-      const btnBuscar = document.getElementById("btn-buscar");
-      const selectRaza = document.getElementById("select-raza");
-      const tablaCuerpo = document.getElementById("tabla-cuerpo");
-
-      btnBuscar.addEventListener("click", async () => {
-        const razaSeleccionada = selectRaza.value;
-
-      
-        tablaCuerpo.innerHTML =
-          '<tr><td colspan="6">Cargando guerreros...</td></tr>';
-
-        
-        const personajes = await buscarPersonajes(razaSeleccionada);
-
-        
-        tablaCuerpo.innerHTML = "";
-
-        if (personajes.length === 0) {
-          tablaCuerpo.innerHTML =
-            '<tr><td colspan="6">No se encontraron personajes.</td></tr>';
-          return;
-        }
+        const tabla = document.getElementById("tabla-cuerpo");
+        tabla.innerHTML = "";
+        document.getElementById("interfaz-detalles").style.display = "none";
 
         personajes.forEach((p) => {
           const fila = document.createElement("tr");
           fila.innerHTML = `
-            <td>${p.id}</td>
-            <td><strong>${p.name}</strong></td>
-            <td>${p.ki}</td>
-            <td>${p.gender}</td>
-            <td><button class="btn-img" onclick="window.open('${p.image}', '_blank')">Ver Base</button></td>
-            <td><button class="btn-det" data-id="${p.id}">Ver Fases</button></td>
-        `;
-          tablaCuerpo.appendChild(fila);
+                    <td>${p.id}</td>
+                    <td><strong>${p.name}</strong></td>
+                    <td>${p.ki}</td>
+                    <td>${p.gender}</td>
+                    <td><button class="btn-img" onclick="window.open('${p.image}', '_blank')">Ver Base</button></td>
+                    <td><button class="btn-det" onclick="verDetalles(${p.id})">Ver Fases</button></td>
+                `;
+          tabla.appendChild(fila);
         });
-      });
+      };
+
+      // CARGAR DETALLES Y FASES
+      async function verDetalles(id) {
+        const res = await fetch(`${URL}/${id}`);
+        personajeInfo = await res.json();
+
+        const interfaz = document.getElementById("interfaz-detalles");
+        const selectFases = document.getElementById("select-fases");
+
+        interfaz.style.display = "block";
+        document.getElementById("titulo-guerrero").innerText =
+          `Fases de ${personajeInfo.name}`;
+
+        let opciones = '<option value="base">Fase Inicial</option>';
+        if (
+          personajeInfo.transformations &&
+          personajeInfo.transformations.length > 0
+        ) {
+          personajeInfo.transformations.forEach((t, i) => {
+            opciones += `<option value="${i}">${t.name}</option>`;
+          });
+        }
+        selectFases.innerHTML = opciones;
+        actualizarVistaFase("base");
+      }
+
+      // MOSTRAR INFO DE LA FASE SELECCIONADA
+      function actualizarVistaFase(valor) {
+        const img = document.getElementById("img-fase");
+        const desc = document.getElementById("desc-fase");
+
+        if (valor === "base") {
+          img.src = personajeInfo.image;
+          desc.innerText =
+            personajeInfo.description || "Descripción base no disponible.";
+        } else {
+          const fase = personajeInfo.transformations[valor];
+          img.src = fase.image;
+          desc.innerHTML = `<strong>${fase.name}</strong><br><br>Nivel de Ki: ${fase.ki}`;
+        }
+      }
+
+      document.getElementById("btn-buscar-fase").onclick = () => {
+        const seleccion = document.getElementById("select-fases").value;
+        actualizarVistaFase(seleccion);
+      };
     </script>
   </body>
 </html>
